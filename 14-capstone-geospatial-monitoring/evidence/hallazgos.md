@@ -645,3 +645,14 @@ Las 3 alertas `sin_cobertura` siguen en la tabla después de reactivar la brigad
 ### Workflow exportado
 - [`workflows/lluvia-a25.json`](../workflows/lluvia-a25.json) reemplaza la versión del 14.5, con el nodo nuevo.
 - Se revisó antes de subirlo: los 4 nodos Postgres solo guardan la referencia a la credencial (`gisdb-local` y su id), sin contraseña.
+
+## 14.9 — Mapa de monitoreo en QGIS
+
+> **Nota: el mapa depende de que las brigadas sigan reportando.**
+> Mientras se ajustaba la simbología (2-dic-2026), pasaron más de 60 minutos desde la última corrida del simulador (~18:00). Al redibujar, a las 18:58:
+> - `v_recorridos` quedó **vacía** (solo dibuja la última hora) y los recorridos desaparecieron del mapa.
+> - Las comunas en alerta Cerro de Oro, Tesorito, Palogrande y Universitaria pasaron de **naranja** (alerta) a **rojo** (sin cobertura): sin posiciones recientes, ninguna brigada cuenta como cobertura.
+>
+> No fue un error: es la regla del 14.8 aplicada en vivo por las vistas (**un GPS que deja de reportar no da cobertura**). Al correr otra vez el simulador (`--pasos 15 --intervalo 1`, 19:00) y redibujar con F5, volvieron los recorridos y esas comunas regresaron a naranja; La Macarena siguió en rojo porque la Brigada Occidente estaba fuera de servicio.
+>
+> Para trabajar el mapa hay dos opciones: correr el simulador justo antes (las posiciones valen 1 hora) o dejarlo corriendo con `--pasos 0` mientras se trabaja.

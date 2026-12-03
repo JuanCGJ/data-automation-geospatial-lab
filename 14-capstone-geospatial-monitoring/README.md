@@ -59,13 +59,13 @@ Repo completo + diagrama de arquitectura + video corto (1-2 min) mostrando el fl
 - [x] **14.6** — Programar en Python un simulador de brigadas: generar recorridos por la ciudad y enviar cada posición al webhook de n8n, como lo haría un GPS real. Evidencia: [script](scripts/simulador_brigadas.py), [requirements](requirements.txt), [hallazgos](evidence/hallazgos.md)
 - [x] **14.7** — Construir el workflow de posiciones en n8n: recibir cada posición por webhook, identificar con `ST_Contains` en qué comuna está la brigada y guardarla. Evidencia: [script](sql/simulador_brigadas.sql), [workflow](workflows/posiciones-brigadas.json), [hallazgos](evidence/hallazgos.md)
 - [x] **14.8** — Detectar las comunas en alerta sin cobertura: identificar con `ST_DWithin` las comunas en alerta que no tienen ninguna brigada a menos de X km y registrarlas como alerta de cobertura. Evidencia: [script](sql/cobertura.sql), [workflow](workflows/lluvia-a25.json), [hallazgos](evidence/hallazgos.md)
-- [ ] **14.9** — Diseñar el mapa de monitoreo en QGIS: comunas por susceptibilidad y estado de alerta, posiciones de las brigadas y comunas sin cobertura. Evidencia: pendiente
+- [x] **14.9** — Diseñar el mapa de monitoreo en QGIS: comunas por susceptibilidad y estado de alerta, posiciones de las brigadas y comunas sin cobertura. Evidencia: [mapa](evidence/14.9-mapa-monitoreo.png), [video](evidence/14.9-refresco-automatico.mp4), [script](sql/mapa.sql), [hallazgos](evidence/hallazgos.md)
 - [ ] **14.10** — Programar en Python un reporte automático que resuma por comuna la lluvia A25, las alertas generadas y la cobertura de brigadas. Evidencia: pendiente
 - [ ] **14.11** — Reproducir un periodo histórico real de lluvias con los datos de Open-Meteo y grabar un video corto (1-2 min) del sistema funcionando de principio a fin. Evidencia: pendiente
 - [ ] **14.12** — Consolidar en `docs/preguntas-de-aprendizaje.md` 2-3 preguntas clave por proyecto, con sus respuestas. Evidencia: pendiente
 
 ## Aprendizajes
-*Ejercicios 14.1 a 14.8; se completa al cerrar el proyecto.*
+*Ejercicios 14.1 a 14.9; se completa al cerrar el proyecto.*
 
 - Definir un escenario con fuentes verificables antes de construir: el indicador oficial A25 de Manizales (200 mm en 25 días), las comunas con evidencia publicada y qué datos son supuestos del proyecto.
 - Diferenciar **susceptibilidad** (condición del terreno) de **amenaza** (que ya incluye detonantes como la lluvia), y por qué el umbral de lluvia es inverso a la susceptibilidad.
@@ -96,6 +96,11 @@ Repo completo + diagrama de arquitectura + video corto (1-2 min) mostrando el fl
 - Usar `NOT EXISTS` para encontrar lo que no tiene pareja (comunas sin ninguna brigada cerca).
 - Probar una alerta creando un caso real (una brigada fuera de servicio) en lugar de cambiar la regla que se quiere probar.
 - Ejecutar un nodo de n8n una sola vez aunque reciba varios items, con *Execute Once*.
+- Crear vistas en PostGIS para que QGIS muestre siempre los datos actuales, y elegir su *Feature id* porque una vista no tiene llave primaria.
+- Calcular un estado en vivo dentro de una vista (cobertura actual) y dejar la tabla de alertas como registro histórico.
+- Simbolizar por categoría con colores que comunican gravedad, y separar lo que decide el color (*Symbology*) de lo que decide el texto (*Labels*).
+- Refrescar capas automáticamente en QGIS para seguir datos que llegan en tiempo real.
+- Armar una composición de impresión con fecha automática y exportarla a 300 dpi; comprimir un video de pantalla de 70 MB a 1,3 MB con H.264 sin perder legibilidad.
 
 ## Problemas encontrados y solución
 **14.1 — No se pudo buscar la capa de amenaza de la Alcaldía.** El directorio de servicios ArcGIS REST respondió `403: The administrator has disabled the Services Directory`. Solución: usar el Mapa Nacional de Susceptibilidad del SGC, oficial y descargable.
@@ -107,6 +112,8 @@ Repo completo + diagrama de arquitectura + video corto (1-2 min) mostrando el fl
 **14.6 — `requirements.txt` aparecía como binario en GitHub.** `pip freeze > requirements.txt` en Windows PowerShell 5 guarda en UTF-16. Solución: convertirlo a UTF-8; en adelante, `pip freeze | Out-File -Encoding ascii requirements.txt`.
 
 **14.7 — Filas de prueba repetidas.** Al ejecutar el script SQL completo (Alt + X), la prueba de San José se insertaba otra vez en cada ejecución. Solución: ejecutar cada bloque por separado (seleccionarlo y Ctrl + Enter), con una advertencia en el encabezado del script, y limpiar con `TRUNCATE ... RESTART IDENTITY`.
+
+**14.9 — Los puntos de las brigadas no se dibujaban.** En *Symbology* quedó la expresión de la etiqueta en lugar de la columna `activa`, y ningún valor coincidía con las categorías `true`/`false`. Solución: `activa` en *Symbology → Value* y la expresión en *Labels → Value*.
 
 ## Preguntas de aprendizaje
 - **¿Cómo explicarías este proyecto de principio a fin?**
@@ -135,4 +142,7 @@ En la carpeta `evidence/` de este proyecto se guarda la evidencia visual (captur
 - `14.8-simulador-inicio.png`, `14.8-simulador-final.png`: posiciones de la última hora enviadas por el simulador.
 - `14.8-cobertura-consulta.png`, `14.8-brigada-fuera-de-servicio.png`, `14.8-cobertura-sin-occidente.png`, `14.8-alertas-sin-cobertura.png`, `14.8-brigada-reactivada.png`: cobertura con las 4 brigadas, prueba con una brigada fuera de servicio y alertas registradas.
 - `14.8-workflow-cobertura.png`, `14.8-nodo-evaluar-cobertura.png`: nodo *Evaluar cobertura* en el workflow de lluvia A25.
-- `sql/plataforma.sql`, `sql/lluvia_a25.sql`, `sql/simulador_brigadas.sql`, `sql/cobertura.sql`, `scripts/simulador_brigadas.py`, `requirements.txt`, `workflows/lluvia-a25.json`, `workflows/posiciones-brigadas.json`: scripts, librerías y workflows exportados (fuera de `evidence/`).
+- `14.9-vista-estado-comunas.png`, `14.9-capas.png`: vistas en PostGIS y capas simbolizadas en QGIS.
+- `14.9-refresco-automatico.gif`, `14.9-refresco-automatico.mp4`: brigadas moviéndose en el mapa con refresco automático.
+- `14.9-mapa-monitoreo.png`: mapa final exportado desde la composición.
+- `sql/plataforma.sql`, `sql/lluvia_a25.sql`, `sql/simulador_brigadas.sql`, `sql/cobertura.sql`, `sql/mapa.sql`, `scripts/simulador_brigadas.py`, `requirements.txt`, `workflows/lluvia-a25.json`, `workflows/posiciones-brigadas.json`: scripts, librerías y workflows exportados (fuera de `evidence/`).

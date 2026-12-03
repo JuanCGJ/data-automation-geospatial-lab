@@ -656,3 +656,61 @@ Las 3 alertas `sin_cobertura` siguen en la tabla después de reactivar la brigad
 > No fue un error: es la regla del 14.8 aplicada en vivo por las vistas (**un GPS que deja de reportar no da cobertura**). Al correr otra vez el simulador (`--pasos 15 --intervalo 1`, 19:00) y redibujar con F5, volvieron los recorridos y esas comunas regresaron a naranja; La Macarena siguió en rojo porque la Brigada Occidente estaba fuera de servicio.
 >
 > Para trabajar el mapa hay dos opciones: correr el simulador justo antes (las posiciones valen 1 hora) o dejarlo corriendo con `--pasos 0` mientras se trabaja.
+
+![Mapa de monitoreo](14.9-mapa-monitoreo.png)
+
+Mapa del 2-dic-2026 a las 21:16, con la Brigada Occidente fuera de servicio (prueba del 14.8). Script: [`sql/mapa.sql`](../sql/mapa.sql) · Proyecto de QGIS: [`proyecto-14.qgz`](../proyecto-14.qgz) (composición *Mapa de monitoreo*).
+
+### Paso 1 — Datos del día
+Se corrió el simulador, se sacó de servicio la Brigada Occidente (`activa = false`) y se ejecutó el workflow de lluvia A25. Hubo **5 comunas en alerta** (6, 7, 8, 9 y 11) y **1 sin cobertura**: La Macarena (11), con la brigada activa más cercana a 1077 m. Atardeceres y San José, que en el 14.8 quedaron sin cobertura, hoy no estaban en alerta (127.4 mm): **la cobertura solo importa donde hay riesgo**.
+
+### Paso 2 — Vistas en PostGIS
+Una **vista** es una consulta guardada con nombre: QGIS la lee como una tabla, pero la consulta se ejecuta cada vez que el mapa se dibuja, así que siempre muestra los datos actuales.
+
+| Vista | Una fila por | Capa |
+|---|---|---|
+| `v_estado_comunas` | comuna (12) | Polígonos por `estado`: `normal`, `alerta`, `sin_cobertura` |
+| `v_ultimas_posiciones` | brigada (4) | Última posición, con `activa`, `minutos` desde el reporte y `vigente` (< 60 min) |
+| `v_recorridos` | brigada | Línea con las posiciones de la última hora (`ST_MakeLine(... ORDER BY registrado_en)`) |
+
+- En `v_estado_comunas` la cobertura se calcula **en vivo** con la regla del 14.8 (1 km, últimos 60 min), sin leer la tabla `alertas`: el mapa muestra el estado **actual** y `alertas` queda como registro histórico. Resuelve la mejora anotada en el 14.8.
+- `estado` combina las dos condiciones: `sin_cobertura` = en alerta **y** sin brigada cerca; una comuna sin brigada pero sin alerta queda `normal`.
+- `::geometry(LineString, 6256)` le indica a QGIS el tipo y el CRS de la capa de recorridos.
+
+![Verificación de la vista](14.9-vista-estado-comunas.png)
+
+La misma lluvia (214.3 mm) dejó en alerta a Cerro de Oro (6, nivel medio, umbral 200) pero no a Estación (4) ni a Nuevo Horizonte (12), de nivel bajo (umbral 250).
+
+### Paso 3 — Cargar las vistas en QGIS
+*Data Source Manager → PostgreSQL*. Una vista no tiene llave primaria, así que QGIS pide la columna que identifica cada fila (**Feature id**): `id_comuna` en `v_estado_comunas` e `id_brigada` en las otras dos. El triángulo ⚠ es solo un aviso de que no puede garantizar que sea única; *Check PK unicity* lo comprueba al cargar.
+
+Orden de capas: **puntos arriba, líneas en el medio, polígonos abajo** (la capa de arriba tapa a las de abajo).
+
+### Paso 4 — Simbología
+| Capa | Simbología | Etiqueta |
+|---|---|---|
+| `v_estado_comunas` | Categorizada por `estado`: `normal` `#e6e6e6`, `alerta` `#f4a261`, `sin_cobertura` `#d62828` | `"id_comuna" \|\| ' · ' \|\| replace("nombre", 'Comuna ', '')` |
+| `v_ultimas_posiciones` | Categorizada por `activa`: en servicio `#1d3557`, fuera de servicio `#8d99ae`, tamaño 4 | `replace("brigada", 'Brigada ', '') \|\| if("activa", '', ' (fuera de servicio)')` |
+| `v_recorridos` | Línea discontinua `#457b9d`, 0.6 mm | — |
+
+![Capas y simbología](14.9-capas.png)
+
+### Paso 5 — Refresco automático
+*Layer Properties → Rendering → Refresh layer at interval* = 5 s en las 3 capas, con el simulador corriendo cada 5 s (`--pasos 0 --intervalo 5`). Para grabar desde cero se borraron antes las posiciones de las brigadas activas (bloque 14.9.5), conservando la última de la Brigada Occidente.
+
+![Refresco automático](14.9-refresco-automatico.gif)
+
+[Video a velocidad real (72 s)](14.9-refresco-automatico.mp4)
+
+En el video se ve la cobertura cambiar en vivo: La Macarena pasa de rojo a naranja cuando la Brigada Centro se acerca, mientras Tesorito sigue en rojo hasta que llega la Brigada Oriente. La grabación original (70 MB) se comprimió a 1,3 MB (H.264, 1280 px, sin audio; 99 % de similitud con el original) y se generó un GIF acelerado 3 veces (2,2 MB).
+
+### Paso 6 — Composición de impresión
+Composición **Mapa de monitoreo** (A4 horizontal): título, fecha automática con la expresión `[% format_date(now(), 'dd/MM/yyyy HH:mm') %]`, umbrales por nivel, leyenda con nombres claros, norte, escala en km y fuentes con el CRS. Exportada a 300 dpi. Queda guardada en el proyecto: al exportarla otra vez muestra los datos de ese momento.
+
+- La vista previa de la composición se ve borrosa al alejar la hoja; la imagen exportada no.
+- Antes de exportar hay que correr el simulador: si las posiciones tienen más de 60 minutos, todas las comunas en alerta salen sin cobertura.
+
+### Problema: los puntos de las brigadas no se dibujaban
+En *Symbology* de `v_ultimas_posiciones` quedó pegada en **Value** la expresión de la etiqueta en lugar de la columna `activa`. La expresión produce textos como `Norte`, que no coinciden con las categorías `true` y `false`, y QGIS no dibujaba ningún punto. Solución: **Symbology → Value** = `activa` (decide el color) y la expresión en **Labels → Value** (decide el texto).
+
+Al terminar se reactivó la Brigada Occidente.

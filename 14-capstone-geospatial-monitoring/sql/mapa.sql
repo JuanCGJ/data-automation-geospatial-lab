@@ -5,7 +5,9 @@
 --
 -- Una vista es una consulta guardada con nombre: QGIS la lee como una tabla,
 -- y cada vez que el mapa se dibuja la consulta se ejecuta de nuevo (datos actuales).
--- CREATE OR REPLACE VIEW es re-ejecutable: este script NO inserta ni borra datos.
+-- CREATE OR REPLACE VIEW es re-ejecutable. Los bloques 14.9.1 a 14.9.4 no modifican datos.
+-- CUIDADO: el bloque 14.9.5 BORRA posiciones; no ejecutar el script completo (Alt + X),
+-- ejecutar cada bloque por separado (seleccionarlo y Ctrl + Enter).
 -- =========================================================
 
 

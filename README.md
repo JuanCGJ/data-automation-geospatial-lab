@@ -4,7 +4,27 @@ Curso propio de preparación técnica en **sistemas GIS, automatización de work
 
 Cada carpeta es un proyecto independiente con teoría, ejercicios, entregable y preguntas de aprendizaje con su respuesta.
 
-## Stack tecnológico (100% gratuito)
+## Un proyecto hecho en conjunto con IA
+
+Este curso lo construí de principio a fin junto con **[Claude](https://claude.ai)**, el asistente de IA de Anthropic. Fue mi primer proyecto trabajado de esta forma, y me permitió aprovechar lo que hoy ofrece la IA en un proyecto técnico real.
+
+**Cómo nos repartimos el trabajo:**
+
+| Claude | Yo |
+|---|---|
+| Diseñó conmigo el plan del curso y el escenario del proyecto final | Definí el alcance y tomé las decisiones del proyecto (escenario, reglas de alerta, qué mostrar y qué dejar por fuera) |
+| Explicó cada concepto antes de cada paso y me guió paso a paso | Ejecuté cada paso en mi laptop: Docker, QGIS, DBeaver, n8n y PowerShell |
+| Escribió casi todo el código de forma rápida y precisa: Python, SQL/PostGIS, expresiones de n8n y de QGIS | Revisé y probé cada script y cada consulta antes de darlos por buenos, y pedí explicaciones de lo que no entendía |
+| Diagnosticó los errores apenas aparecían y propuso la solución | Validé los resultados con capturas, videos y verificaciones en la base de datos |
+| Redactó la documentación de cada ejercicio (README y hallazgos) | Revisé y ajusté la documentación hasta que dijera lo que yo quería |
+
+**Lo que más me aportó trabajar así:**
+- **Velocidad sin perder el control:** el código llegaba listo y comentado en minutos, y mi tiempo se fue en entender, probar y decidir, no en escribir sintaxis.
+- **Errores resueltos en el momento:** problemas como la demora de `localhost` por IPv6, el SRID 6256 que PostGIS no reconocía o un archivo guardado en UTF-16 se diagnosticaron y corrigieron en el mismo paso, y quedaron documentados.
+- **Aprender haciendo:** cada bloque de código trae comentarios para releerlo después, y cada proyecto cierra con aprendizajes y preguntas con su respuesta.
+- **Un estándar constante:** la misma estructura, el mismo cuidado con las credenciales (siempre en `.env`, nunca en el repo) y la misma documentación en los 15 proyectos.
+
+## Stack tecnológico
 
 | Herramienta | Para qué |
 |---|---|
@@ -14,6 +34,7 @@ Cada carpeta es un proyecto independiente con teoría, ejercicios, entregable y 
 | Python (geopandas, shapely, psycopg) | Procesamiento geoespacial con código |
 | Docker Desktop | Entorno reproducible, instalación mínima en la máquina local |
 | Git + GitHub | Versionado y documentación |
+| [Claude](https://claude.ai) (Anthropic) | Asistente de IA: guía paso a paso, código, diagnóstico de errores y documentación |
 
 ## Estructura del repositorio
 

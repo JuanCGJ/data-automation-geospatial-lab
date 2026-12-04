@@ -763,3 +763,29 @@ schtasks /Create /TN "Reporte monitoreo Manizales" /SC DAILY /ST 06:30 `
 - Usa directamente el `python.exe` del `.venv`, así no hace falta activar el entorno.
 - Solo corre si la laptop está encendida y Docker está corriendo a esa hora; en un sistema real iría en un servidor junto a n8n y PostGIS.
 - Para borrarla: `schtasks /Delete /TN "Reporte monitoreo Manizales"`.
+
+## 14.11 — Video final del sistema
+
+El plan inicial era reproducir un periodo histórico de lluvias para que no alertaran todas las comunas. No hizo falta: con los datos reales del 4-dic-2026 alertaron 5 de 12 comunas, así que el video se grabó con los datos del día.
+
+![Video final](14.11-demo-final.gif)
+
+[Video a velocidad real (2 min 12 s)](14.11-demo-final.mp4)
+
+### Guion
+| Escena | Qué se ve |
+|---|---|
+| 1. n8n | Se ejecuta *Lluvia A25 por comuna*: 5 comunas en alerta (6, 7, 8, 9 y 11) |
+| 2. QGIS | Mapa limpio, sin brigadas ni recorridos: las 5 comunas en alerta en **rojo** (sin cobertura) |
+| 3. PowerShell | Arranca el simulador (`--pasos 0 --intervalo 5`) |
+| 4. QGIS | Con el refresco cada 5 s aparecen las brigadas, crecen los recorridos y las comunas pasan de **rojo a naranja** al llegar una brigada |
+| 5. VS Code | Se detiene el simulador, se genera el reporte y se recorre el reporte del día |
+
+### Preparación
+- Para que el mapa empezara limpio se borraron todas las posiciones (bloque 14.9.5 de `sql/mapa.sql`) y el reporte anterior, de modo que en el video la carpeta `reportes` aparece vacía y luego con el archivo nuevo.
+- El workflow se ejecutó con el mapa limpio, así que el historial del reporte registra las 5 alertas `sin_cobertura` de ese momento, mientras el estado actual las muestra cubiertas: la misma diferencia entre historial y estado actual del 14.10.
+- La grabación original (130 MB, 1918 px) se comprimió a 2,2 MB (H.264, 1280 px, sin audio; 99 % de similitud con el original) y se generó un GIF acelerado 3 veces (4,2 MB), igual que en el 14.9.
+
+## 14.12 — Preguntas de aprendizaje
+
+Se consolidaron en [`docs/preguntas-de-aprendizaje.md`](../../docs/preguntas-de-aprendizaje.md) 2-3 preguntas clave por proyecto (0 a 14), con su respuesta, tomadas de la sección *Preguntas de aprendizaje* de cada README. Las del Proyecto 14 se respondieron al cerrar el proyecto, a partir de lo que realmente se construyó y de las limitaciones encontradas.

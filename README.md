@@ -33,7 +33,7 @@ Cada carpeta es un proyecto independiente con teoría, ejercicios, entregable y 
 | `11-n8n-postgresql` | n8n + PostgreSQL |
 | `12-n8n-postgis-geofencing` | n8n + PostGIS (Geofencing) |
 | `13-python-geospatial` | Python + datos geoespaciales |
-| `14-capstone-geospatial-monitoring` | Capstone: Geospatial Asset Monitoring & Automation Platform |
+| `14-capstone-geospatial-monitoring` | Capstone: Sistema de alerta temprana por deslizamientos en Manizales |
 | `docs/` | Preguntas de aprendizaje recopiladas por proyecto y guía rápida de git |
 
 Cada proyecto sigue la misma plantilla: **Objetivo, Requisitos, Entregable, Conceptos, Ejercicios, Progreso, Aprendizajes, Problemas encontrados y solución, Preguntas de aprendizaje, Evidencia**.
@@ -52,4 +52,8 @@ Las credenciales viven en `.env`, que está en `.gitignore` y nunca se sube al r
 
 ## Progreso
 
-Actualmente en **Proyecto 0 — Entorno de desarrollo**. Este README y el estado de cada carpeta se van actualizando a medida que se completa cada proyecto.
+**Curso completado:** los 15 proyectos (0 a 14) están terminados, cada uno con su README, evidencia y preguntas de aprendizaje.
+
+El proyecto final integra todo el stack: un sistema de alerta temprana por deslizamientos en Manizales que cruza la lluvia acumulada (n8n + Open-Meteo), la susceptibilidad del terreno (QGIS + SGC) y la posición de brigadas simuladas (Python + webhook) en PostGIS, con un mapa que se actualiza solo y un reporte diario. Ver [`14-capstone-geospatial-monitoring`](14-capstone-geospatial-monitoring/README.md).
+
+![Sistema de alerta temprana funcionando](14-capstone-geospatial-monitoring/evidence/14.11-demo-final.gif)

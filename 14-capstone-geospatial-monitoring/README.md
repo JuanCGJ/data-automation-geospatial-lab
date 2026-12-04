@@ -1,6 +1,6 @@
 # Proyecto 14 — Capstone: Sistema de alerta temprana por deslizamientos en Manizales
 
-> Estado: en progreso
+> Estado: completado
 
 *Plataforma de monitoreo y automatización de activos geoespaciales.*
 
@@ -47,7 +47,7 @@ Repo completo + diagrama de arquitectura + video corto (1-2 min) mostrando el fl
 8. Detectar las comunas en alerta sin cobertura: identificar con `ST_DWithin` las comunas en alerta que no tienen ninguna brigada a menos de X km y registrarlas como alerta de cobertura.
 9. Diseñar el mapa de monitoreo en QGIS: comunas por susceptibilidad y estado de alerta, posiciones de las brigadas y comunas sin cobertura.
 10. Programar en Python un reporte automático que resuma por comuna la lluvia A25, las alertas generadas y la cobertura de brigadas.
-11. Reproducir un periodo histórico real de lluvias con los datos de Open-Meteo y grabar un video corto (1-2 min) del sistema funcionando de principio a fin.
+11. Grabar un video corto (1-2 min) del sistema funcionando de principio a fin con los datos del día: workflow de lluvia, mapa, simulador de brigadas y reporte.
 12. Consolidar en `docs/preguntas-de-aprendizaje.md` 2-3 preguntas clave por proyecto, con sus respuestas.
 
 ## Progreso (checklist)
@@ -61,12 +61,10 @@ Repo completo + diagrama de arquitectura + video corto (1-2 min) mostrando el fl
 - [x] **14.8** — Detectar las comunas en alerta sin cobertura: identificar con `ST_DWithin` las comunas en alerta que no tienen ninguna brigada a menos de X km y registrarlas como alerta de cobertura. Evidencia: [script](sql/cobertura.sql), [workflow](workflows/lluvia-a25.json), [hallazgos](evidence/hallazgos.md)
 - [x] **14.9** — Diseñar el mapa de monitoreo en QGIS: comunas por susceptibilidad y estado de alerta, posiciones de las brigadas y comunas sin cobertura. Evidencia: [mapa](evidence/14.9-mapa-monitoreo.png), [video](evidence/14.9-refresco-automatico.mp4), [script](sql/mapa.sql), [hallazgos](evidence/hallazgos.md)
 - [x] **14.10** — Programar en Python un reporte automático que resuma por comuna la lluvia A25, las alertas generadas y la cobertura de brigadas. Evidencia: [script](scripts/reporte_diario.py), [reporte de ejemplo](reportes/reporte_2026-12-04.md), [hallazgos](evidence/hallazgos.md)
-- [ ] **14.11** — Reproducir un periodo histórico real de lluvias con los datos de Open-Meteo y grabar un video corto (1-2 min) del sistema funcionando de principio a fin. Evidencia: pendiente
-- [ ] **14.12** — Consolidar en `docs/preguntas-de-aprendizaje.md` 2-3 preguntas clave por proyecto, con sus respuestas. Evidencia: pendiente
+- [x] **14.11** — Grabar un video corto (1-2 min) del sistema funcionando de principio a fin con los datos del día: workflow de lluvia, mapa, simulador de brigadas y reporte. Evidencia: [video](evidence/14.11-demo-final.mp4), [GIF](evidence/14.11-demo-final.gif), [hallazgos](evidence/hallazgos.md)
+- [x] **14.12** — Consolidar en `docs/preguntas-de-aprendizaje.md` 2-3 preguntas clave por proyecto, con sus respuestas. Evidencia: [preguntas de aprendizaje](../docs/preguntas-de-aprendizaje.md)
 
 ## Aprendizajes
-*Ejercicios 14.1 a 14.10; se completa al cerrar el proyecto.*
-
 - Definir un escenario con fuentes verificables antes de construir: el indicador oficial A25 de Manizales (200 mm en 25 días), las comunas con evidencia publicada y qué datos son supuestos del proyecto.
 - Diferenciar **susceptibilidad** (condición del terreno) de **amenaza** (que ya incluye detonantes como la lluvia), y por qué el umbral de lluvia es inverso a la susceptibilidad.
 - Diseñar y documentar una arquitectura por capas (fuentes, procesamiento, almacenamiento, salidas) con un diagrama en Mermaid versionado como texto.
@@ -104,6 +102,8 @@ Repo completo + diagrama de arquitectura + video corto (1-2 min) mostrando el fl
 - Generar un reporte en Markdown desde Python reutilizando las vistas de PostGIS: la lógica queda en SQL y Python solo consulta y da formato.
 - Separar en un reporte el estado actual (vistas) del historial (tabla de alertas), porque pueden diferir según cuándo corrió cada proceso.
 - Agregar un margen (A25 − umbral) que distingue una alerta al límite de una holgada, algo que el color solo no muestra.
+- Integrar de punta a punta un sistema con piezas que corren a ritmos distintos (workflow diario, posiciones en tiempo real, mapa que se refresca y reporte a demanda), donde el orden en que corren cambia el resultado.
+- Contar el funcionamiento de un sistema en un video corto con un guion: estado inicial limpio, el evento que lo cambia y el resultado.
 
 ## Problemas encontrados y solución
 **14.1 — No se pudo buscar la capa de amenaza de la Alcaldía.** El directorio de servicios ArcGIS REST respondió `403: The administrator has disabled the Services Directory`. Solución: usar el Mapa Nacional de Susceptibilidad del SGC, oficial y descargable.
@@ -119,11 +119,11 @@ Repo completo + diagrama de arquitectura + video corto (1-2 min) mostrando el fl
 **14.9 — Los puntos de las brigadas no se dibujaban.** En *Symbology* quedó la expresión de la etiqueta en lugar de la columna `activa`, y ningún valor coincidía con las categorías `true`/`false`. Solución: `activa` en *Symbology → Value* y la expresión en *Labels → Value*.
 
 ## Preguntas de aprendizaje
-- **¿Cómo explicarías este proyecto de principio a fin?**
-- **¿Por qué el umbral de lluvia depende de la susceptibilidad de cada comuna?**
-- **¿Cómo convertiste un mapa raster nacional en un atributo por comuna?**
-- **¿Por qué simulaste las brigadas y cómo conectarías una fuente real?**
-- **¿Qué parte del stack cambiarías o mejorarías si tuvieras más tiempo, y por qué?** (Respuesta personal — pensarla en base a las limitaciones reales que encontraste durante el desarrollo.)
+- **¿Cómo explicarías este proyecto de principio a fin?** Cada día, n8n consulta en Open-Meteo la lluvia de los últimos 25 días (A25) en el punto interior de cada comuna y la compara con un umbral que depende de la susceptibilidad del terreno, calculada en QGIS a partir del mapa del SGC. Un simulador en Python envía las posiciones GPS de las brigadas a un webhook de n8n, que identifica su comuna con `ST_Contains`. Con `ST_DWithin` se detectan las comunas en alerta sin brigada a menos de 1 km. Todo vive en el esquema `plataforma` de PostGIS; QGIS lo muestra en un mapa que se refresca solo y un script en Python genera el reporte del día.
+- **¿Por qué el umbral de lluvia depende de la susceptibilidad de cada comuna?** Porque la misma lluvia es más peligrosa donde el terreno es más inestable. El umbral oficial de OMPAD (200 mm) se usó para el nivel medio, y se ajustó a 150 mm para alta y 250 mm para baja. En las pruebas se vio el efecto: con 214 mm, Cerro de Oro (nivel medio) entró en alerta y Estación y Nuevo Horizonte (nivel bajo) no.
+- **¿Cómo convertiste un mapa raster nacional en un atributo por comuna?** Recorté y reproyecté el raster del SGC a Manizales con vecino más cercano (son clases, no valores continuos), lo reclasifiqué con su tabla de valores, y con estadística e histograma zonal calculé el porcentaje del área de cada comuna en susceptibilidad alta o muy alta. Con ese porcentaje y un ajuste por evidencia local asigné el nivel de cada comuna.
+- **¿Por qué simulaste las brigadas y cómo conectarías una fuente real?** Porque no hay datos públicos de GPS de brigadas. El simulador envía exactamente lo que enviaría un GPS (id, lat, lon y hora con zona) por POST al webhook. Para una fuente real bastaría con que los dispositivos o su plataforma enviaran ese mismo JSON a la Production URL: el workflow y la base de datos no cambian.
+- **¿Qué parte del stack cambiarías o mejorarías si tuvieras más tiempo, y por qué?** Tres cosas que salieron de limitaciones reales: (1) la lluvia de Open-Meteo viene en una cuadrícula de varios kilómetros, así que varias comunas reciben el mismo valor; usaría los pluviómetros locales. (2) Las alertas quedan registradas pero no se cierran; agregaría un campo `resuelta_en`. (3) QGIS de escritorio sirve para analizar, pero el monitoreo en vivo iría en un mapa web o un dashboard (por ejemplo, Power BI sobre las mismas vistas).
 
 ## Evidencia
 En la carpeta `evidence/` de este proyecto se guarda la evidencia visual (capturas de pantalla y, cuando aplica, gifs o videos cortos) del trabajo realizado en cada ejercicio.
@@ -149,4 +149,5 @@ En la carpeta `evidence/` de este proyecto se guarda la evidencia visual (captur
 - `14.9-refresco-automatico.gif`, `14.9-refresco-automatico.mp4`: brigadas moviéndose en el mapa con refresco automático.
 - `14.9-mapa-monitoreo.png`: mapa final exportado desde la composición.
 - `14.10-powershell.png`: ejecución del reporte diario.
+- `14.11-demo-final.gif`, `14.11-demo-final.mp4`: video final del sistema funcionando de principio a fin.
 - `sql/plataforma.sql`, `sql/lluvia_a25.sql`, `sql/simulador_brigadas.sql`, `sql/cobertura.sql`, `sql/mapa.sql`, `scripts/simulador_brigadas.py`, `scripts/reporte_diario.py`, `reportes/reporte_2026-12-04.md`, `requirements.txt`, `workflows/lluvia-a25.json`, `workflows/posiciones-brigadas.json`: scripts, librerías y workflows exportados (fuera de `evidence/`).

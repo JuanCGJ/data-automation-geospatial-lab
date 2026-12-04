@@ -714,3 +714,52 @@ Composición **Mapa de monitoreo** (A4 horizontal): título, fecha automática c
 En *Symbology* de `v_ultimas_posiciones` quedó pegada en **Value** la expresión de la etiqueta en lugar de la columna `activa`. La expresión produce textos como `Norte`, que no coinciden con las categorías `true` y `false`, y QGIS no dibujaba ningún punto. Solución: **Symbology → Value** = `activa` (decide el color) y la expresión en **Labels → Value** (decide el texto).
 
 Al terminar se reactivó la Brigada Occidente.
+
+## 14.10 — Reporte diario en Python
+
+Script: [`scripts/reporte_diario.py`](../scripts/reporte_diario.py) · Reporte de ejemplo: [`reportes/reporte_2026-12-04.md`](../reportes/reporte_2026-12-04.md)
+
+Un comando consulta PostGIS y escribe un reporte del día en Markdown, que GitHub muestra con formato.
+
+```
+PostGIS (vistas del 14.9 + alertas) ──► reporte_diario.py ──► reportes/reporte_AAAA-MM-DD.md
+```
+
+```powershell
+python scripts\reporte_diario.py
+```
+
+![Ejecución del reporte](14.10-powershell.png)
+
+### Contenido del reporte
+| Sección | Fuente | Qué muestra |
+|---|---|---|
+| Resumen | Las 3 consultas | Comunas en alerta, comunas sin cobertura ahora, brigadas en servicio/reportando, alertas registradas |
+| Estado de cada comuna | `v_estado_comunas` (14.9) | Nivel, A25, umbral, **margen** (A25 − umbral), estado y distancia a la brigada más cercana, de la más grave a la menos grave |
+| Brigadas | `v_ultimas_posiciones` (14.9) | Servicio, comuna actual, último reporte y antigüedad (aviso si pasa de 60 min) |
+| Alertas registradas hoy | `alertas` | El historial que dejó el workflow de lluvia |
+
+- Reutiliza las vistas del 14.9: la lógica está en SQL y Python solo consulta y da formato. No necesitó librerías nuevas (`psycopg` y `python-dotenv` del 14.6).
+- La fecha de "hoy" se calcula en hora de Colombia (`(now() AT TIME ZONE 'America/Bogota')::date`), porque PostgreSQL corre en UTC.
+- El archivo se escribe en UTF-8 para que las tildes y los íconos de estado se vean bien en GitHub.
+
+### Resultado del 4-dic-2026
+El workflow de lluvia se ejecutó a las 16:46, **antes** que el simulador; el reporte se generó a las 17:16.
+
+- **5 comunas en alerta** (6, 7, 8, 9 y 11) y **10 alertas registradas**: 5 `riesgo_lluvia` y 5 `sin_cobertura`, porque a las 16:46 ninguna brigada había reportado en la última hora.
+- **0 comunas sin cobertura ahora**: a las 17:16 las 4 brigadas ya reportaban.
+- **El historial y el estado actual difieren, y el reporte muestra ambos**: `alertas` registra lo que pasó cuando corrió el workflow; la vista muestra el momento del reporte.
+- **El margen distingue riesgos que el color no distingue**: Cerro de Oro (6) está en alerta por +0.3 mm y Universitaria (9) por +128.9 mm. Estación (4) y Nuevo Horizonte (12) tienen la misma lluvia que Cerro de Oro (200.3 mm) pero quedan en −49.7, porque su umbral es 250.
+
+### Nota: cómo programarlo (no se dejó programado)
+Por ser un ejercicio académico, el reporte se ejecuta a mano. Para generarlo solo cada día en Windows, se puede crear una tarea en el **Programador de tareas**, a una hora posterior al workflow de lluvia (6:00). Desde PowerShell:
+
+```powershell
+# Tarea diaria a las 6:30 que ejecuta el script con el Python del .venv del proyecto 14
+schtasks /Create /TN "Reporte monitoreo Manizales" /SC DAILY /ST 06:30 `
+  /TR "D:\Proyectos\data-automation-geospatial-lab\14-capstone-geospatial-monitoring\.venv\Scripts\python.exe D:\Proyectos\data-automation-geospatial-lab\14-capstone-geospatial-monitoring\scripts\reporte_diario.py"
+```
+
+- Usa directamente el `python.exe` del `.venv`, así no hace falta activar el entorno.
+- Solo corre si la laptop está encendida y Docker está corriendo a esa hora; en un sistema real iría en un servidor junto a n8n y PostGIS.
+- Para borrarla: `schtasks /Delete /TN "Reporte monitoreo Manizales"`.
